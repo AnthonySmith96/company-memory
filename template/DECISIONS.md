@@ -2,7 +2,7 @@
 
 **Status:** `CURRENT`
 
-One row per decision, newest at the bottom. Date in `YYYY-MM-DD` so `canon status` can show recent ones. Source says who decided: a person, never an agent's inference. A decision that replaces another says which one.
+One row per decision, newest at the bottom. Date in `YYYY-MM-DD` so `company-memory status` can show recent ones. Source says who decided: a person, never an agent's inference. A decision that replaces another says which one.
 
 | ID | Date | State | Decision | Source |
 |---|---|---|---|---|

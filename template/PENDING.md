@@ -7,7 +7,7 @@ One row per item. States: `PENDING`, `IN PROGRESS`, `HYPOTHESIS`, `PAUSED`. When
 
 | ID | State | Item | Next action | Done when |
 |---|---|---|---|---|
-| P-001 | `PENDING` | Fill `AGENTS.md` and `memory/config.json` for this project | Add one authority per topic you already have a document for | `canon check` passes with your real documents |
+| P-001 | `PENDING` | Fill `AGENTS.md` and `memory/config.json` for this project | Add one authority per topic you already have a document for | `company-memory check` passes with your real documents |
 
 ## Closed
 

@@ -4,9 +4,9 @@ This is the only instructions file. `CLAUDE.md` and `GEMINI.md` are symlinks to 
 
 ## Every session
 
-1. Run `python3 tools/canon.py start` (Claude Code runs it automatically). It syncs git without overwriting anyone's work and shows what is current: open work, recent decisions, touched documents and maintenance warnings.
+1. Run `python3 tools/company_memory.py start` (Claude Code runs it automatically). It syncs git without overwriting anyone's work and shows what is current: open work, recent decisions, touched documents and maintenance warnings.
 2. If it reports divergence or local changes in the way, stop and report. Never overwrite, discard or merge someone else's work automatically.
-3. Before a task, run `python3 tools/canon.py context "the task" --target path/of/deliverable` and read what it returns. To look something up, `python3 tools/canon.py find "query"`. Do not read the whole repo.
+3. Before a task, run `python3 tools/company_memory.py context "the task" --target path/of/deliverable` and read what it returns. To look something up, `python3 tools/company_memory.py find "query"`. Do not read the whole repo.
 
 ## Where facts live
 
@@ -29,9 +29,9 @@ Several agents may work at the same time in this clone. Commit only your own pat
 ## Secrets and private data
 
 - Keys never enter git. They live in an ignored `.env.<name>` file on each machine. Check that a key exists without printing it.
-- The pre-commit hook blocks keys, credential files and the private terms listed in the untracked `.canon-exclusions`. Fix the commit; never use `--no-verify`.
+- The pre-commit hook blocks keys, credential files and the private terms listed in the untracked `.memory-exclusions`. Fix the commit; never use `--no-verify`.
 - What may never be written at all is in [`memory/EXCLUSIONS.md`](memory/EXCLUSIONS.md).
 
 ## After editing documentation
 
-Run `python3 tools/canon.py build` and `python3 tools/canon.py check`. Warnings are maintenance that is due, not noise.
+Run `python3 tools/company_memory.py build` and `python3 tools/company_memory.py check`. Warnings are maintenance that is due, not noise.

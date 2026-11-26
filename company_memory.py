@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""canon: git-native shared memory for coding agents.
+"""company-memory: git-native shared memory for coding agents.
 
 One fact lives in one canonical document. Every agent (Claude Code, Codex, Gemini/Antigravity…)
 starts each session from the same synced state, reads only what the task needs, and leaves
@@ -14,7 +14,7 @@ Commands (run from inside the brain repo):
   check                 validate links, authorities, instruction file, freshness
   scan --staged|--all   block keys, credential files and private terms (pre-commit hook)
   eval                  measure find() against memory/retrieval_cases.json
-  init <dir>            scaffold a new brain (run from the canon checkout)
+  init <dir>            scaffold a new brain (run from the company-memory checkout)
 
 Standard library only. Python 3.10+.
 """
@@ -36,7 +36,7 @@ __version__ = "0.1.0"
 
 CONFIG_REL = "memory/config.json"
 INDEX_REL = "memory/INDEX.md"
-EXCLUSIONS_LOCAL = ".canon-exclusions"
+EXCLUSIONS_LOCAL = ".memory-exclusions"
 DEFAULTS = {
     "instructions_file": "AGENTS.md",
     "instruction_links": ["CLAUDE.md", "GEMINI.md"],
@@ -75,7 +75,7 @@ SECRET_PATTERNS = [
 RISKY_NAME = re.compile(
     r"(?:^|/)(?:\.env(?:\.[^/]*)?|id_(?:rsa|ed25519|ecdsa)|[^/]*\.(?:pem|p8|p12|pfx|key|keystore|jks))$")
 SAFE_NAME = re.compile(r"(?:^|/)\.env\.(?:example|sample|template)$|\.pub$")
-ALLOW_MARK = "canon:allow"
+ALLOW_MARK = "memory:allow"
 
 
 # ---------------------------------------------------------------- basics
@@ -91,7 +91,7 @@ def git(root: Path, *args: str, check: bool = False) -> str:
 def find_root() -> Path:
     top = git(Path.cwd(), "rev-parse", "--show-toplevel").strip()
     if not top:
-        raise SystemExit("canon: run inside a git repository")
+        raise SystemExit("company-memory: run inside a git repository")
     return Path(top)
 
 
@@ -313,7 +313,7 @@ def run_check(root: Path, today: date | None = None) -> tuple[list[str], list[st
         errors += broken_links(root, rel, read(root, rel), files)
     index = root / INDEX_REL
     if index.is_file() and index.read_text(encoding="utf8") != render_index(root, config):
-        warnings.append(f"{INDEX_REL} is out of date: run `canon build`.")
+        warnings.append(f"{INDEX_REL} is out of date: run `company-memory build`.")
     warnings += pending_problems(root, config)
     warnings += freshness_warnings(root, config, today, last_commit_dates(root))
     return errors, warnings
@@ -323,11 +323,11 @@ def run_check(root: Path, today: date | None = None) -> tuple[list[str], list[st
 
 def render_index(root: Path, config: dict) -> str:
     docs = tracked_markdown(root, config)
-    lines = ["# Index", "", "**Status:** `GENERATED` by `canon build` from `memory/config.json`. Do not edit.", "",
+    lines = ["# Index", "", "**Status:** `GENERATED` by `company-memory build` from `memory/config.json`. Do not edit.", "",
              "## Start here", "",
-             "1. At session start: `python3 tools/canon.py start` (sync + what is current).",
-             "2. Before a task: `python3 tools/canon.py context \"task\" --target path`.",
-             "3. Looking for something: `python3 tools/canon.py find \"query\"`.",
+             "1. At session start: `python3 tools/company_memory.py start` (sync + what is current).",
+             "2. Before a task: `python3 tools/company_memory.py context \"task\" --target path`.",
+             "3. Looking for something: `python3 tools/company_memory.py find \"query\"`.",
              "4. Otherwise open only the authority for the topic below.", "",
              "## Authorities (one topic, one canonical document)", "", "| Topic | Canonical source |", "|---|---|"]
     for auth in config["authorities"]:
@@ -472,7 +472,7 @@ def run_start(root: Path) -> str:
         git(root, "config", "core.hooksPath", ".githooks")
         out.append("Pre-commit scan enabled on this machine (.githooks).")
     elif hooks and hooks != ".githooks":
-        out.append(f"WARNING: core.hooksPath is {hooks}; the canon pre-commit scan does not run here.")
+        out.append(f"WARNING: core.hooksPath is {hooks}; the company-memory pre-commit scan does not run here.")
     return "\n".join(out) + "\n\n" + render_status(root)
 
 
@@ -492,7 +492,7 @@ def scan_line(line: str, terms: list[str] = ()) -> list[str]:
         return []
     found = [name for name, pattern in SECRET_PATTERNS if pattern.search(line)]
     low = normalize(line)
-    found += ["private term (.canon-exclusions)" for t in terms if normalize(t) in low][:1]
+    found += ["private term (.memory-exclusions)" for t in terms if normalize(t) in low][:1]
     return found
 
 
@@ -565,7 +565,7 @@ def run_init(target: Path) -> list[str]:
     source = Path(__file__).resolve().parent
     template = source / "template"
     if not template.is_dir():
-        raise SystemExit("canon init must run from a canon checkout (template/ not found)")
+        raise SystemExit("company-memory init must run from a company-memory checkout (template/ not found)")
     target.mkdir(parents=True, exist_ok=True)
     if not (target / ".git").exists():
         subprocess.run(["git", "init", "-q"], cwd=target, check=True)
@@ -582,8 +582,8 @@ def run_init(target: Path) -> list[str]:
 
     for src in sorted(p for p in template.rglob("*") if p.is_file()):
         place(src.relative_to(template).as_posix(), src)
-    place("tools/canon.py", source / "canon.py")
-    place(".claude/skills/canon/SKILL.md", source / "skills/canon/SKILL.md")
+    place("tools/company_memory.py", source / "company_memory.py")
+    place(".claude/skills/company-memory/SKILL.md", source / "skills/company-memory/SKILL.md")
     for name in DEFAULTS["instruction_links"]:
         link = target / name
         if link.exists() or link.is_symlink():
@@ -601,7 +601,7 @@ def run_init(target: Path) -> list[str]:
     if missing:
         with gitignore.open("a", encoding="utf8") as handle:
             handle.write(("\n" if existing and not existing.endswith("\n") else "")
-                         + "# canon: local keys and private terms never enter git\n" + "\n".join(missing) + "\n")
+                         + "# company-memory: local keys and private terms never enter git\n" + "\n".join(missing) + "\n")
         report.append("update .gitignore")
     git(target, "config", "core.hooksPath", ".githooks")
     run_build(target)
@@ -612,8 +612,8 @@ def run_init(target: Path) -> list[str]:
 # ---------------------------------------------------------------- cli
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="canon", description="Git-native shared memory for coding agents.")
-    parser.add_argument("--version", action="version", version=f"canon {__version__}")
+    parser = argparse.ArgumentParser(prog="company-memory", description="Git-native shared memory for coding agents.")
+    parser.add_argument("--version", action="version", version=f"company-memory {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("start", help="safe git sync + what is current")
     sub.add_parser("status", help="open work, recent decisions, touched docs, warnings")
@@ -636,7 +636,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "init":
         print("\n".join(run_init(Path(args.dir).resolve())))
-        print("\nNext: fill AGENTS.md and memory/config.json, then `python3 tools/canon.py check`.")
+        print("\nNext: fill AGENTS.md and memory/config.json, then `python3 tools/company_memory.py check`.")
         return 0
     root = find_root()
     if args.command == "start":

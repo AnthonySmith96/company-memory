@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/tools/canon.py start",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/tools/company_memory.py start",
             "timeout": 60,
             "statusMessage": "Syncing and loading what is current"
           }

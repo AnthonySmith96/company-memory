@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec python3 "$(git rev-parse --show-toplevel)/canon.py" scan --staged
+exec python3 "$(git rev-parse --show-toplevel)/company_memory.py" scan --staged

@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# canon: checks only what enters this commit (never another session's half-done work).
-# Enabled per machine by `canon start` (git config core.hooksPath .githooks).
-exec python3 "$(git rev-parse --show-toplevel)/tools/canon.py" scan --staged
+# company-memory: checks only what enters this commit (never another session's half-done work).
+# Enabled per machine by `company-memory start` (git config core.hooksPath .githooks).
+exec python3 "$(git rev-parse --show-toplevel)/tools/company_memory.py" scan --staged
