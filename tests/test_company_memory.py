@@ -90,6 +90,12 @@ class CheckTests(Brain):
         self.assertTrue(any("broken link" in e for e in errors))
         self.assertTrue(any("has two authorities" in e for e in errors))
 
+    def test_broken_link_in_instructions_file(self):
+        with open(self.root / "AGENTS.md", "a", encoding="utf8") as f:
+            f.write("\nSee [rules](docs/missing.md).\n")
+        errors, _ = cm.run_check(self.root)
+        self.assertTrue(any("AGENTS.md: broken link" in e for e in errors))
+
     def test_evidence_newer_than_review_warns(self):
         self.write("docs/billing.md", "# Billing\n\n**Reviewed:** 2020-01-01\n")
         self.write("src/billing.py", "x = 1\n")

@@ -335,7 +335,7 @@ def run_check(root: Path, today: date | None = None) -> tuple[list[str], list[st
         for source in route.get("sources", []):
             if source["path"] not in files:
                 errors.append(f"task route '{route['id']}' reads a missing file: {source['path']}")
-    for rel in tracked_markdown(root, config):
+    for rel in tracked_markdown(root, config) + [config["instructions_file"]]:
         errors += broken_links(root, rel, read(root, rel), files)
     index = root / INDEX_REL
     if index.is_file() and index.read_text(encoding="utf8") != render_index(root, config):
