@@ -52,13 +52,18 @@ DEFAULTS = {
     "aliases": {},
     "task_routes": [],
     "retrieval": {"cases": "memory/retrieval_cases.json", "min_recall_at_3": 0.8, "min_abstention": 1.0},
+    # Words written in the documents, so a brain can be kept in any language.
+    "labels": {
+        "status": "Status",
+        "reviewed": "Reviewed",
+        "closed_heading": "## Closed",
+        "closed_states": ["DONE", "DROPPED", "CLOSED"],
+        # written status -> canonical status
+        "statuses": {"CURRENT": "CURRENT", "SOURCE": "SOURCE", "HISTORICAL": "HISTORICAL", "SUPERSEDED": "SUPERSEDED"},
+    },
 }
-STATUS_RE = re.compile(r"^\*\*Status:\*\*\s*`?([A-Z]+)`?", re.MULTILINE)
-REVIEWED_RE = re.compile(r"^\*\*Reviewed:\*\*\s*(\d{4}-\d{2}-\d{2})", re.MULTILINE)
 TITLE_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-DOC_STATUSES = {"CURRENT", "SOURCE", "HISTORICAL", "SUPERSEDED"}
-CLOSED_STATES = {"DONE", "DROPPED", "CLOSED"}
 
 # High-certainty patterns only: a false positive stops an agent that works unattended.
 SECRET_PATTERNS = [
@@ -100,7 +105,22 @@ def load_config(root: Path) -> dict:
     config = json.loads(path.read_text(encoding="utf8")) if path.is_file() else {}
     merged = {**DEFAULTS, **config}
     merged["retrieval"] = {**DEFAULTS["retrieval"], **config.get("retrieval", {})}
+    merged["labels"] = {**DEFAULTS["labels"], **config.get("labels", {})}
     return merged
+
+
+def status_re(config: dict) -> re.Pattern:
+    label = re.escape(config["labels"]["status"])
+    return re.compile(rf"^\*\*{label}:\*\*\s*`?([A-ZÁÉÍÓÚÑ]+)`?", re.MULTILINE)
+
+
+def reviewed_re(config: dict) -> re.Pattern:
+    label = re.escape(config["labels"]["reviewed"])
+    return re.compile(rf"^\*\*{label}:\*\*\s*(\d{{4}}-\d{{2}}-\d{{2}})", re.MULTILINE)
+
+
+def closed_states(config: dict) -> set[str]:
+    return {s.upper() for s in config["labels"]["closed_states"]}
 
 
 def normalize(text: str) -> str:
@@ -127,9 +147,15 @@ def read(root: Path, rel: str) -> str:
         return ""
 
 
-def doc_status(text: str) -> str:
-    match = STATUS_RE.search(text)
-    return match.group(1) if match and match.group(1) in DOC_STATUSES else "UNDECLARED"
+def doc_status(text: str, config: dict) -> str:
+    """Canonical status (CURRENT, SOURCE, HISTORICAL, SUPERSEDED) or UNDECLARED."""
+    match = status_re(config).search(text)
+    return config["labels"]["statuses"].get(match.group(1), "UNDECLARED") if match else "UNDECLARED"
+
+
+def status_label(canonical: str, config: dict) -> str:
+    written = [w for w, c in config["labels"]["statuses"].items() if c == canonical]
+    return written[0] if written else canonical
 
 
 def last_commit_dates(root: Path) -> dict[str, str]:
@@ -171,7 +197,7 @@ def plain(cell: str) -> str:
 def open_pending(root: Path, config: dict) -> list[dict]:
     text = read(root, config["pending_file"])
     items = []
-    for cells in parse_table(text, stop_heading="## Closed"):
+    for cells in parse_table(text, stop_heading=config["labels"]["closed_heading"]):
         if len(cells) < 3:
             continue
         state = plain(cells[1]).split(" ")[0].upper()
@@ -240,9 +266,9 @@ def instruction_problems(root: Path, config: dict) -> tuple[list[str], list[str]
     return errors, warnings
 
 
-def reference_date(root: Path, rel: str, dates: dict[str, str]) -> str:
+def reference_date(root: Path, rel: str, dates: dict[str, str], config: dict) -> str:
     candidates = [dates.get(rel, "")]
-    reviewed = REVIEWED_RE.search(read(root, rel))
+    reviewed = reviewed_re(config).search(read(root, rel))
     if reviewed:
         candidates.append(reviewed.group(1))
     return max((c for c in candidates if c), default="")
@@ -266,7 +292,7 @@ def freshness_warnings(root: Path, config: dict, today: date, dates: dict[str, s
         rel = auth["path"]
         if not (root / rel).is_file():
             continue
-        ref = reference_date(root, rel, dates)
+        ref = reference_date(root, rel, dates, config)
         if not ref:
             continue
         changed = []
@@ -276,18 +302,18 @@ def freshness_warnings(root: Path, config: dict, today: date, dates: dict[str, s
                 changed.append(f"{label} ({when})")
         if changed:
             warnings.append(f"{rel} ({auth['topic']}) was last reviewed {ref}, but its evidence changed since: "
-                            f"{', '.join(changed)}. Re-check it, then update it or add **Reviewed:** {today}.")
+                            f"{', '.join(changed)}. Re-check it, then update it or add **{config['labels']['reviewed']}:** {today}.")
         elif not auth.get("evidence"):
             age = (today - date.fromisoformat(ref)).days
             if age > config["stale_after_days"]:
-                warnings.append(f"{rel} ({auth['topic']}) has no change or **Reviewed:** in {age} days.")
+                warnings.append(f"{rel} ({auth['topic']}) has no change or **{config['labels']['reviewed']}:** in {age} days.")
     return warnings
 
 
 def pending_problems(root: Path, config: dict) -> list[str]:
-    closed = [i["id"] for i in open_pending(root, config) if i["state"] in CLOSED_STATES]
+    closed = [i["id"] for i in open_pending(root, config) if i["state"] in closed_states(config)]
     if closed:
-        return [f"closed rows in the open table of {config['pending_file']} (move them to ## Closed): "
+        return [f"closed rows in the open table of {config['pending_file']} (move them to {config['labels']['closed_heading']}): "
                 f"{', '.join(closed)}"]
     return []
 
@@ -334,7 +360,7 @@ def render_index(root: Path, config: dict) -> str:
         lines.append(f"| {auth['topic']} | [`{auth['path']}`](../{auth['path']}) |")
     lines += ["", f"## Documents ({len(docs)})", "", "| Document | Status |", "|---|---|"]
     for rel in docs:
-        lines.append(f"| [`{rel}`](../{rel}) | {doc_status(read(root, rel))} |")
+        lines.append(f"| [`{rel}`](../{rel}) | {status_label(doc_status(read(root, rel), config), config)} |")
     return "\n".join(lines) + "\n"
 
 
@@ -379,7 +405,7 @@ def rank(root: Path, query: str, config: dict | None = None) -> list[tuple[int, 
         if not score:
             continue
         score += 8 if rel in keywords else 0
-        if doc_status(text) in {"HISTORICAL", "SUPERSEDED"}:
+        if doc_status(text, config) in {"HISTORICAL", "SUPERSEDED"}:
             score = max(1, score // 3)
         ranked.append((score, rel))
     return sorted(ranked, key=lambda x: (-x[0], x[1]))
@@ -425,7 +451,7 @@ def render_status(root: Path, today: date | None = None) -> str:
     today = today or date.today()
     config = load_config(root)
     dates = last_commit_dates(root)
-    items = [i for i in open_pending(root, config) if i["state"] not in CLOSED_STATES]
+    items = [i for i in open_pending(root, config) if i["state"] not in closed_states(config)]
     lines = [f"# Current as of {today}", "", "Open the source before acting.", "",
              f"## Open work ({len(items)}): `{config['pending_file']}`", ""]
     lines += [f"- {i['id']} `{i['state']}`: {i['title'][:110]}" for i in items] or ["- None."]

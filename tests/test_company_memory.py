@@ -190,5 +190,24 @@ class ScanTests(Brain):
         self.assertEqual([], [f for f in cm.scan(self.root, staged=False)])
 
 
+class LabelTests(Brain):
+    def test_spanish_brain(self):
+        self.config(pending_file="PENDIENTES.md", labels={
+            "status": "Estado", "reviewed": "Revisado", "closed_heading": "## Cerrados",
+            "closed_states": ["HECHO", "DESCARTADO"],
+            "statuses": {"VIGENTE": "CURRENT", "FUENTE": "SOURCE", "HISTÓRICO": "HISTORICAL", "SUPERADO": "SUPERSEDED"}})
+        self.write("PENDIENTES.md", "# Pendientes\n\n**Estado:** `VIGENTE`\n**Revisado:** 2020-01-01\n\n"
+                   "| ID | Estado | Pendiente |\n|---|---|---|\n| P-1 | `HECHO` | listo |\n| P-2 | `PENDIENTE` | falta |\n\n"
+                   "## Cerrados\n\n| ID | Estado | Pendiente |\n|---|---|---|\n| P-0 | `HECHO` | viejo |\n")
+        self.write("viejo.md", "# Viejo\n\n**Estado:** `HISTÓRICO`\n")
+        cfg = cm.load_config(self.root)
+        self.assertEqual("HISTORICAL", cm.doc_status((self.root / "viejo.md").read_text(), cfg))
+        self.assertEqual(["P-1", "P-2"], [i["id"] for i in cm.open_pending(self.root, cfg)])
+        self.assertTrue(any("P-1" in w and "## Cerrados" in w for w in cm.pending_problems(self.root, cfg)))
+        self.assertEqual("2020-01-01", cm.reference_date(self.root, "PENDIENTES.md", {}, cfg))
+        self.assertIn("| HISTÓRICO |", cm.render_index(self.root, cfg))
+        self.assertNotIn("P-1 `HECHO`", cm.render_status(self.root))
+
+
 if __name__ == "__main__":
     unittest.main()

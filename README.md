@@ -46,6 +46,14 @@ Then register your existing documents as authorities in `memory/config.json`:
 
 Evidence in a repo that isn't on the current machine is skipped silently.
 
+Brains don't have to be in English. `labels` sets the words your documents use:
+
+```json
+"labels": {"status": "Estado", "reviewed": "Revisado", "closed_heading": "## Cerrados",
+           "closed_states": ["HECHO", "DESCARTADO"],
+           "statuses": {"VIGENTE": "CURRENT", "FUENTE": "SOURCE", "HISTÓRICO": "HISTORICAL", "SUPERADO": "SUPERSEDED"}}
+```
+
 ## Commands
 
 | Command | Use |
