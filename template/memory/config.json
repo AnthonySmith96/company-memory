@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "instructions_file": "AGENTS.md",
+  "instruction_links": ["CLAUDE.md", "GEMINI.md"],
+  "instruction_budget_bytes": 24000,
+  "stale_after_days": 30,
+  "pending_file": "PENDING.md",
+  "decisions_file": "DECISIONS.md",
+  "authorities": [
+    {"topic": "open work", "path": "PENDING.md", "keywords": ["pending", "todo", "next", "backlog"]},
+    {"topic": "decisions", "path": "DECISIONS.md", "keywords": ["decision", "decided", "why"]},
+    {"topic": "what never goes in the repo", "path": "memory/EXCLUSIONS.md", "keywords": ["privacy", "private", "secret", "exclusions"]}
+  ],
+  "aliases": {
+    "todo": ["pending"]
+  },
+  "task_routes": [],
+  "retrieval": {"cases": "memory/retrieval_cases.json", "min_recall_at_3": 0.8, "min_abstention": 1.0}
+}

@@ -1,0 +1,5 @@
+[
+  {"query": "what is pending next", "expect": "PENDING.md"},
+  {"query": "why did we decide", "expect": "DECISIONS.md"},
+  {"query": "zebra quantum lasagna", "expect": null}
+]
